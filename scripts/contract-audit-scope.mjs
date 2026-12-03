@@ -5,6 +5,7 @@ import { join } from 'node:path';
 // This is an applicability assessment, not a patch to crypto-bigint.
 // See docs/SECURITY_REVIEW_2026-10-24.md before changing the reviewed inputs.
 export const advisory = 'RUSTSEC-2026-0387';
+export const dalekAdvisory = 'RUSTSEC-2026-0620';
 export const target = 'wasm32-unknown-unknown';
 
 export function contractInputsDigest(root) {
@@ -55,6 +56,29 @@ export function assertWasmTree(contract, output) {
     lines.some((line) => !/^[a-zA-Z0-9_-]+ v\d+\.\d+\.\d+(?:[ +(-]|$)/.test(line))
   )
     throw Error(`${contract}: missing or malformed ${target} dependency evidence`);
-  if (lines.some((line) => /^(crypto-bigint|cosmwasm-crypto|k256|elliptic-curve) v/.test(line)))
+  if (
+    lines.some((line) =>
+      /^(crypto-bigint|cosmwasm-crypto|k256|elliptic-curve|curve25519-dalek|ed25519-zebra) v/.test(
+        line
+      )
+    )
+  )
     throw Error(`${contract}: cryptographic dependency entered the WASM build; exception denied`);
+}
+
+// RustSec documents that 1.x–3.x requires the nightly-only simd_backend feature
+// to reach the affected AVX-512 code. Check the actual locked host feature graph
+// as well as excluding this crate entirely from shipped WASM above.
+export function assertDalekHostFeatures(contract, output) {
+  const lines = output.trim().split(/\r?\n/);
+  if (
+    !lines[0]?.startsWith(`${contract} v`) ||
+    !lines.some((line) => /^curve25519-dalek v3\.2\.0(?: |$)/.test(line))
+  )
+    throw Error(`${contract}: missing reviewed dalek host feature evidence`);
+  if (
+    lines.some((line) => /^curve25519-dalek v(?!3\.2\.0(?: |$))/.test(line)) ||
+    /curve25519-dalek feature "(?:simd_backend|nightly)"/.test(output)
+  )
+    throw Error(`${contract}: unreviewed dalek backend; exception denied`);
 }

@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import {
   assertReviewedScope,
   assertWasmTree,
+  assertDalekHostFeatures,
   contractInputsDigest
 } from '../scripts/contract-audit-scope.mjs';
 
@@ -80,12 +81,31 @@ test('normal and build dependencies must exclude every reviewed crypto package',
     'crypto-bigint v0.7.6',
     'cosmwasm-crypto v1.5.11',
     'k256 v0.13.4',
-    'elliptic-curve v0.13.8'
+    'elliptic-curve v0.13.8',
+    'curve25519-dalek v3.2.0',
+    'ed25519-zebra v3.1.0'
   ])
     assert.throws(
       () => assertWasmTree('neta-proposal-workshop', wasmTree + dependency + '\n'),
       /exception denied/
     );
+});
+
+test('AVX-512 applicability requires the reviewed host feature graph without nightly or SIMD', () => {
+  const host =
+    'neta-proposal-workshop v0.4.0 (/repo/contracts/neta-proposal-workshop)\ncurve25519-dalek v3.2.0\ncurve25519-dalek feature "u64_backend"\n';
+  assertDalekHostFeatures('neta-proposal-workshop', host);
+  for (const extra of [
+    'curve25519-dalek feature "simd_backend"',
+    'curve25519-dalek feature "nightly"',
+    'curve25519-dalek v5.0.0'
+  ])
+    assert.throws(
+      () => assertDalekHostFeatures('neta-proposal-workshop', host + extra + '\n'),
+      /exception denied/
+    );
+  assert.throws(() => assertDalekHostFeatures('neta-proposal-workshop', ''), /missing/);
+  assert.throws(() => assertDalekHostFeatures('different-contract', host), /missing/);
 });
 
 test('empty, incomplete, different-contract and malformed Cargo evidence fails closed', () => {
