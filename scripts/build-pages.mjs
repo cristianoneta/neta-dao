@@ -16,6 +16,8 @@ const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const inputs = [
   'functions/data/[[path]].js',
   'functions/demo/[[path]].js',
+  'functions/exodus/[[path]].js',
+  'deploy/cosmoot/exodus-proxy.mjs',
   'service/snapshot-proxy.mjs',
   'deploy/cosmoot/governance-read-proxy.mjs',
   'deploy/cosmoot/demo-governance-proxy.mjs',

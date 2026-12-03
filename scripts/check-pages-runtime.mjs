@@ -10,6 +10,8 @@ import {
   GOVERNANCE_DEMO_MARKER
 } from '../deploy/cosmoot/governance-demo-proxy.mjs';
 
+import { EXODUS_ORIGIN, EXODUS_MARKER } from '../deploy/cosmoot/exodus-proxy.mjs';
+
 let runtimeRequire;
 for (const directory of (process.env.PATH || '').split(delimiter)) {
   const manifest = resolve(directory, '../wrangler/package.json');
@@ -59,13 +61,24 @@ const mf = new Miniflare(
     compatibilityDate: config.compatibility_date,
     compatibilityFlags: config.compatibility_flags || [],
     cf: false,
-    outboundService: (request) => {
+    outboundService: async (request) => {
       calls.push({
         url: request.url,
         method: request.method,
         cookie: request.headers.has('Cookie'),
         authorization: request.headers.has('Authorization')
       });
+      if (new URL(request.url).origin === EXODUS_ORIGIN) {
+        if (request.headers.has('Cookie') || request.headers.has('Authorization'))
+          throw Error('Credential forwarding');
+        if (request.method === 'POST') {
+          assert.equal(request.headers.get('Origin'), 'https://cosmoot.com');
+          assert.equal(await request.text(), '{"fixture":true}');
+        }
+        return new HostResponse(request.method === 'HEAD' ? null : '{"fixture":true}', {
+          headers: { 'X-Neta-Exodus': EXODUS_MARKER, 'Content-Type': 'application/json' }
+        });
+      }
       if (new URL(request.url).origin === GOVERNANCE_DEMO_ORIGIN) {
         if (request.headers.get('Accept') !== '*/*') throw Error('Unexpected demo request headers');
         return new HostResponse(request.method === 'HEAD' ? null : upstreamBytes, {
@@ -257,6 +270,41 @@ try {
     demoMode = 'ready';
     assert.equal((await mf.dispatchFetch(origin + '/demo/')).status, 200);
   }
+  assert.equal(
+    (await mf.dispatchFetch('https://cosmoot.com/exodus', { redirect: 'manual' })).status,
+    308
+  );
+  for (const path of [
+    '/exodus/',
+    '/exodus/migration',
+    '/exodus/assets/home.webp',
+    '/exodus/api/status'
+  ]) {
+    const response = await mf.dispatchFetch('https://cosmoot.com' + path);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('X-Neta-Exodus'), EXODUS_MARKER);
+  }
+  const registration = await mf.dispatchFetch('https://cosmoot.com/exodus/api/register', {
+    method: 'POST',
+    headers: {
+      Origin: 'https://cosmoot.com',
+      'Content-Type': 'application/json',
+      Cookie: 'private=1'
+    },
+    body: '{"fixture":true}'
+  });
+  assert.equal(registration.status, 200);
+  assert.equal(
+    (
+      await mf.dispatchFetch('https://cosmoot.com/exodus/api/register', {
+        method: 'POST',
+        headers: { Origin: 'https://evil.invalid', 'Content-Type': 'application/json' },
+        body: '{}'
+      })
+    ).status,
+    403
+  );
+  assert.equal((await mf.dispatchFetch('https://dao.netareborn.com/exodus/')).status, 404);
   console.log(
     `workerd passed: ${paths.length} snapshot paths and isolated /demo proxy on both domains; exact bytes, recovery, credential isolation and redirect/login/error rejection.`
   );

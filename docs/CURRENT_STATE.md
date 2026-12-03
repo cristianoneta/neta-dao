@@ -1,5 +1,14 @@
 # Current state — Cosmoot
 
+
+## NETA Exodus — routing candidate, 3 December 2026
+
+The reviewed application is being mounted at `cosmoot.com/exodus/` through a fixed
+proxy. Existing registrations remain in the independent application's storage;
+no token transfer, snapshot publication or claim execution is added by routing.
+Application readiness, required CI and deliberate publication remain activation
+gates. See [the routing contract](NETA_EXODUS.md).
+
 ## Independent governance publication — routing candidate, 25 November 2026
 
 The governance app has a separate public deployment with the same directory,

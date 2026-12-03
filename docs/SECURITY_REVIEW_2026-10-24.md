@@ -126,3 +126,26 @@ compatible dependency migration.
 
 Additional versioned dependency reference:
 https://github.com/RustCrypto/traits/blob/elliptic-curve-v0.13.8/elliptic-curve/Cargo.toml
+
+## Release maintenance — 3 December 2026
+
+The Exodus route release exposed newly published dependency advisories. The
+JavaScript lockfiles update `cross-spawn` to 7.1.2 and `ws` to 7.5.14, the patched
+versions identified by GHSA-ghv9-86vm-4v8m and GHSA-37g9-w4hg-h9qr. No application
+API or signing behavior is intentionally changed.
+
+RUSTSEC-2026-0620 concerns the AVX-512 backend of `curve25519-dalek`. The upstream
+advisory explicitly says versions 1.1.0–3.2.1 require the nightly-only
+`simd_backend` feature and AVX-512 compilation flags. This repository's pinned
+3.2.0 host graph uses the ordinary integer backend. The audit now checks every
+contract's actual locked host feature graph, rejects `simd_backend`, `nightly`
+and any different dalek version, and also rejects dalek or ed25519-zebra in the
+shipped WASM normal/build graph. Only after those checks pass is this advisory
+classified as inapplicable to the reviewed build. This is not a cryptography
+upgrade or a general dismissal of the advisory. The existing input digest and
+24 December 2026 expiry apply unchanged; changed contract inputs fail closed.
+
+References:
+- https://rustsec.org/advisories/RUSTSEC-2026-0620
+- https://github.com/advisories/GHSA-ghv9-86vm-4v8m
+- https://github.com/advisories/GHSA-37g9-w4hg-h9qr

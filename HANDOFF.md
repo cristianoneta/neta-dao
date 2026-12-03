@@ -1,5 +1,21 @@
 # Cosmoot public development handoff
 
+## NETA Exodus routing — prepared, 3 December 2026
+
+The owner requested the existing NETA migration application at `/exodus/` on
+cosmoot.com. A fixed proxy preserves that path for the six pages, assets and
+registration API. Only bounded same-origin JSON registration requests may write;
+the independent application verifies wallet signatures and preserves its records.
+Visitor cookies and authorization headers are never forwarded. Unexpected app
+markers, redirects, login responses and oversized bodies fail closed. Existing
+`/demo/`, Markets and snapshot routes retain their behavior. The new route remains
+unlinked from public navigation and excluded from search indexing.
+
+This is a routing candidate, not confirmation of production activation. The
+independent app must first support `/exodus/` and its identity marker. Required
+repository checks and one deliberate Cloudflare release complete activation.
+See [the routing contract](docs/NETA_EXODUS.md).
+
 ## Independent governance publication — routing candidate, 25 November 2026
 
 The governance app has a separate public deployment with the same directory,

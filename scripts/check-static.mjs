@@ -16,7 +16,12 @@ if (process.argv.includes('--require-worker') && !manifest.pagesFunction)
   throw Error('Deployment requires a compiled Pages function');
 if (manifest.pagesFunction) {
   if (manifest.pagesFunction.wrangler !== '4.148.0') throw Error('Unexpected Wrangler version');
-  for (const path of ['functions/demo/[[path]].js', 'deploy/cosmoot/governance-demo-proxy.mjs'])
+  for (const path of [
+    'functions/demo/[[path]].js',
+    'deploy/cosmoot/governance-demo-proxy.mjs',
+    'functions/exodus/[[path]].js',
+    'deploy/cosmoot/exodus-proxy.mjs'
+  ])
     if (!manifest.pagesFunction.inputs[path])
       throw Error(`Missing governance route input: ${path}`);
   for (const path of ['demo/index.html', 'demo/app.mjs', 'demo/model.mjs'])
@@ -34,9 +39,13 @@ if (manifest.pagesFunction) {
   const routes = JSON.parse(await readFile(resolve(output, '_routes.json'), 'utf8'));
   if (
     JSON.stringify(routes) !==
-    JSON.stringify({ version: 1, include: ['/data/*', '/demo', '/demo/*'], exclude: [] })
+    JSON.stringify({
+      version: 1,
+      include: ['/data/*', '/demo', '/demo/*', '/exodus', '/exodus/*'],
+      exclude: []
+    })
   )
-    throw Error('Pages invocation must be scoped to /data/*, /demo and /demo/*');
+    throw Error('Pages invocation must be scoped to the data, demo and Exodus routes');
 }
 async function list(dir) {
   const paths = [];

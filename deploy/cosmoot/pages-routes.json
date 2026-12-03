@@ -1,5 +1,11 @@
 {
   "version": 1,
-  "include": ["/data/*", "/demo", "/demo/*"],
+  "include": [
+    "/data/*",
+    "/demo",
+    "/demo/*",
+    "/exodus",
+    "/exodus/*"
+  ],
   "exclude": []
 }
