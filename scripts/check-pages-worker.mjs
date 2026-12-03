@@ -7,6 +7,8 @@ import {
   GOVERNANCE_DEMO_MARKER
 } from '../deploy/cosmoot/governance-demo-proxy.mjs';
 
+import { EXODUS_ORIGIN, EXODUS_MARKER } from '../deploy/cosmoot/exodus-proxy.mjs';
+
 const paths = JSON.parse(
   await readFile(new URL('../deploy/cosmoot/snapshot-paths.json', import.meta.url))
 );
@@ -173,6 +175,47 @@ try {
     }
     demoMode = 'ready';
   }
+  let exodusWrites = 0;
+  globalThis.fetch = async (url, options) => {
+    assert.equal(new URL(url).origin, EXODUS_ORIGIN);
+    assert.equal(options.headers.Cookie, undefined);
+    assert.equal(options.headers.Authorization, undefined);
+    if (options.method === 'POST') {
+      exodusWrites++;
+      assert.equal(options.headers.Origin, 'https://cosmoot.com');
+      assert.equal(new TextDecoder().decode(options.body), '{"fixture":true}');
+    }
+    return new Response(options.method === 'HEAD' ? null : '{"fixture":true}', {
+      headers: { 'X-Neta-Exodus': EXODUS_MARKER, 'Content-Type': 'application/json' }
+    });
+  };
+  assert.equal((await request('https://cosmoot.com', '/exodus')).status, 308);
+  for (const path of [
+    '/exodus/',
+    '/exodus/migration',
+    '/exodus/assets/home.webp',
+    '/exodus/api/status'
+  ]) {
+    const response = await request('https://cosmoot.com', path);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('X-Neta-Exodus'), EXODUS_MARKER);
+  }
+  const registration = await worker.fetch(
+    new Request('https://cosmoot.com/exodus/api/register', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://cosmoot.com',
+        'Content-Type': 'application/json',
+        Cookie: 'private=1'
+      },
+      body: '{"fixture":true}'
+    }),
+    env,
+    { waitUntil() {} }
+  );
+  assert.equal(registration.status, 200);
+  assert.equal(exodusWrites, 1);
+  assert.equal((await request('https://dao.netareborn.com', '/exodus/')).status, 404);
   console.log(
     `Compiled Pages Worker passed: ${paths.length} snapshot paths and isolated /demo proxy on both origins, exact bytes, credential isolation and failed-upstream handling.`
   );
