@@ -338,5 +338,55 @@
     "supplyChain": "phoenix-1",
     "supplyBase": "https://terra-lcd.publicnode.com",
     "supplyInterval": 86400
+  },
+  "akt": {
+    "symbol": "AKT",
+    "denom": "5d3fjPDdkYbtYcAMR9PC2TANaEyhzuyP8JxTEwqjVgBZ",
+    "decimals": 6,
+    "chain": "solana-mainnet-beta",
+    "pool": "FuC4yg1UkA4PMqnxp3pjptBnRpbLfCRrJ3jwbwtp77V5",
+    "referenceKind": "solana-pool",
+    "supplyDenom": "uakt",
+    "supplyBase": "https://akash-api.polkachu.com",
+    "supplyBases": [
+      "https://akash-api.polkachu.com",
+      "https://akash-rest.publicnode.com"
+    ],
+    "supplyChain": "akashnet-2",
+    "supplyInterval": 86400,
+    "poolDenom": "ibc/1480B8FD20AD5FCAE81EA87584D269547DD4D436843C1D20F15E00EB64743EF4",
+    "poolDecimals": 6,
+    "poolDenoms": [
+      "ibc/1480B8FD20AD5FCAE81EA87584D269547DD4D436843C1D20F15E00EB64743EF4"
+    ],
+    "excludeBackingPoolIds": []
+  },
+  "dydx": {
+    "symbol": "DYDX",
+    "denom": "adydx",
+    "decimals": 18,
+    "chain": "dydx-mainnet-1",
+    "pool": "coingecko:dydx-chain",
+    "referenceKind": "external-reference",
+    "priceId": "dydx-chain",
+    "supplyDenom": "adydx",
+    "supplyBase": "https://dydx-api.polkachu.com",
+    "supplyBases": [
+      "https://dydx-api.polkachu.com",
+      "https://dydx-rest.publicnode.com"
+    ],
+    "supplyChain": "dydx-mainnet-1",
+    "supplyInterval": 86400,
+    "poolDenom": "ibc/831F0B1BBB1D08A2B75311892876D71565478C532967545476DF4C2D7492E48C",
+    "poolDecimals": 18,
+    "poolDenoms": [
+      "ibc/831F0B1BBB1D08A2B75311892876D71565478C532967545476DF4C2D7492E48C",
+      "factory/osmo1zem8r6dv6u38f6qpg546zy30946av8h5srgug0s4gcyy6cfecf3seac083/alloyed/allDYDX"
+    ],
+    "excludeBackingPoolIds": [
+      "2709",
+      "3639",
+      "3640"
+    ]
   }
 }
