@@ -1,6 +1,25 @@
 # Current state — Cosmoot
 
 
+## AKT and native DYDX price archives — implementation prepared, 5 December 2026
+
+The collector now supports the finalized Solana AKT/USDC Orca pool and the native
+DYDX external USD reference (`dydx-chain`, not legacy ethDYDX). AKT pricing verifies
+the program, mints, vaults, genesis, decimals and one finalized account context;
+its archive retains slot evidence instead of inventing a Cosmos height.
+USD conversion uses a dated USDC price. Slots, timestamps and same-slot state
+cannot regress or conflict. DYDX keeps its provider timestamp and source identity.
+
+Both assets use daily native-chain bank supply with block evidence: AKT on Akash
+and DYDX on dYdX Chain. The AKT SPL balance is not added to native bank supply.
+Existing observations and histories are retained; missing earlier periods are
+not backfilled with invented prices. The exact public snapshot paths are included
+in the deployment template. Host activation remains a separate reviewed action;
+these files do not establish that production collection is running.
+
+This supersedes the older AKT-exclusion note below, following the owner's
+4 December request. Markets also requires its separate archive-read allowlist fix.
+
 ## NETA Exodus — routing candidate, 3 December 2026
 
 The reviewed application is being mounted at `cosmoot.com/exodus/` through a fixed

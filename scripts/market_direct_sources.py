@@ -184,6 +184,9 @@ class DirectSources:
 
     def observation(self, slug):
         s = self.specs[slug]
+        if s.get('referenceKind') == 'solana-pool':
+            from solana_akt_sources import observation
+            return observation(self, s)
         if s.get('referenceKind') == 'astroport-reference':
             from terra_market_sources import observation
             return observation(self, slug)
@@ -309,7 +312,7 @@ class DirectSources:
                     'source': 'Gno.land bank total supply' if slug == 'gnot' else 'GnoSwap GRC-20 TotalSupply()',
                     'interval_seconds': s.get('supplyInterval', 604800)}
         chain = s.get('supplyChain') or {'atom': 'cosmoshub-4', 'atone': 'atomone-1', 'photon': 'atomone-1'}.get(slug, s['chain'])
-        bases = ([s['supplyBase']] if s.get('supplyBase') else []) + (list(JUNO) if chain == 'juno-1' else list(OSMOSIS) if chain == 'osmosis-1' else [])
+        bases = s.get('supplyBases', ([s['supplyBase']] if s.get('supplyBase') else [])) + (list(JUNO) if chain == 'juno-1' else list(OSMOSIS) if chain == 'osmosis-1' else [])
         def read(base):
             anchor = block(self.http, base, chain)
             denom = s.get('supplyDenom', s['denom'])
@@ -320,7 +323,7 @@ class DirectSources:
                 raise ValueError('Invalid bank supply')
             return {**anchor, 'chain_id': chain, 'denom': denom, 'total_supply': str(decimal(value['amount']) / Decimal(10)**s['decimals']),
                     'observed_at': r['observed_at'], 'source': 'Bank total supply', 'url': url,
-                    'interval_seconds': 300 if s.get('alloyContract') else 604800, 'scope': 'Osmosis alloy only' if s.get('alloyContract') else 'Native chain total'}
+                    'interval_seconds': s.get('supplyInterval') or (300 if s.get('alloyContract') else 604800), 'scope': 'Osmosis alloy only' if s.get('alloyContract') else 'Native chain total'}
         return fallback(bases, read)
 
     def erc20(self, s):

@@ -44,6 +44,9 @@ def validate(raw, spec, now):
     if raw.get('schema_version') != 1 or raw.get('chain_id') != spec['chain'] or raw.get('token') != spec['denom'] or str(raw.get('pool')) != spec['pool']:
         raise ValueError('Market identity mismatch')
     c = raw['current']
+    if spec.get('referenceKind') == 'solana-pool':
+        from solana_akt_sources import validate_current
+        return validate_current(c, now)
     if spec.get('referenceKind') == 'external-reference':
         source = c.get('price_source') or {}
         if (c.get('reference_kind') != 'external-reference' or source.get('provider') != 'coingecko'
@@ -102,6 +105,10 @@ def valid_supply(value, spec, now):
                     and re.fullmatch('[a-fA-F0-9]{64}', value.get('block_hash', '')) is not None
                     and abs(Decimal(str(value['total_supply'])) / (Decimal(raw) / Decimal(10)**spec['decimals']) - 1) < Decimal('0.000000001')
                     and value['observed_at'] == value['block_time'])
+        if spec.get('supplyChain'):
+            return (value.get('chain_id') == spec['supplyChain'] and type(value.get('height')) is int and value['height'] > 0
+                    and re.fullmatch('[a-fA-F0-9]{64}', value.get('block_hash', '')) is not None
+                    and -60 <= stamp(value['observed_at']) - stamp(value['block_time']) <= 180)
         return (type(value.get('height')) is int and value['height'] > 0
                 or spec['chain'] == 'gnoland-1' and value.get('state_query') == 'latest-state-unpinned')
     except (KeyError, ValueError, TypeError, InvalidOperation, ZeroDivisionError):
@@ -167,18 +174,25 @@ def sample(slug, spec, previous=None, now=None, fetch=read):
 
 
 def record(db, observation):
-    if observation.get('reference_kind') != 'external-reference':
+    if observation.get('reference_kind') not in ('external-reference', 'solana-pool'):
         return record_pool(db, observation)
     # External observations have provider timestamps, never synthetic block heights.
     previous = db.execute('SELECT payload FROM samples ORDER BY minute DESC LIMIT 1').fetchone()
     if previous:
         old = json.loads(previous[0])
-        source, prior = observation['price_source'], old['price_source']
-        at, before = stamp(source['observed_at']), stamp(prior['observed_at'])
-        if (observation['time'] < old['time'] or at < before
-                or any(source[k] != prior[k] for k in ('provider', 'asset_id', 'currency'))
-                or at == before and Decimal(str(observation['price_usd'])) != Decimal(str(old['price_usd']))):
-            raise ValueError('External price evidence regressed or conflicted')
+        if observation.get('reference_kind') == 'solana-pool':
+            keys = ('state_hash','genesis_hash','block_time','price_quote','reserve_token','reserve_usdc','solana_issued_supply','fee_pct')
+            if (old.get('reference_kind') != 'solana-pool' or observation['time'] < old['time']
+                    or observation['slot'] < old['slot']
+                    or observation['slot'] == old['slot'] and any(observation.get(k) != old.get(k) for k in keys)):
+                raise ValueError('Solana slot regressed or conflicted')
+        else:
+            source, prior = observation['price_source'], old['price_source']
+            at, before = stamp(source['observed_at']), stamp(prior['observed_at'])
+            if (observation['time'] < old['time'] or at < before
+                    or any(source[k] != prior[k] for k in ('provider', 'asset_id', 'currency'))
+                    or at == before and Decimal(str(observation['price_usd'])) != Decimal(str(old['price_usd']))):
+                raise ValueError('External price evidence regressed or conflicted')
     with db:
         result = db.execute('INSERT OR IGNORE INTO samples VALUES (?,?,?)',
                             (observation['time'] // 60, observation['time'], encoded(observation).decode()))
@@ -277,7 +291,10 @@ def main():
         # Commit each successful chain independently; never discard another asset's progress.
         for slug, current in observed.items():
             with database(state / (slug + '.sqlite3')) as db:
-                record(db, current)
+                try:
+                    record(db, current)
+                except (ValueError, KeyError, TypeError) as error:
+                    errors[slug] = type(error).__name__ + ': ' + str(error)[:300]
         with open(args.archive_lock, 'r') as backup_lock:
             acquire_archive_lock(backup_lock)
             if venue_snapshot:
@@ -285,6 +302,8 @@ def main():
                 venue_path.parent.chmod(0o755)
                 atomic(venue_path, encoded(venue_snapshot))
             for slug in observed:
+                if slug in errors:
+                    continue
                 with database(state / (slug + '.sqlite3')) as db:
                     publish(db, specs[slug], output / slug, archive / slug, now)
     result = {'astroport_inventory': venue_status, 'ok': not errors, 'probe': args.probe, 'source_mode': 'direct', 'requests': _DIRECT.http.requests, 'response_bytes': _DIRECT.http.bytes, 'observations': {slug: {'height': o.get('height'), 'reference_kind': o.get('reference_kind', 'chain-reference'), 'time': o['time'],
