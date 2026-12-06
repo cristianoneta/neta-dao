@@ -48,7 +48,9 @@ export async function exodusProxy(request, fetcher = fetch) {
   const url = new URL(request.url);
   if (url.pathname !== '/exodus' && !url.pathname.startsWith('/exodus/')) return null;
   if (url.origin !== publicOrigin) return failure(request, 404, 'Not found.');
-  const write = request.method === 'POST' && ['/exodus/api/register', '/exodus/api/testnet/register'].includes(url.pathname);
+  const write =
+    request.method === 'POST' &&
+    ['/exodus/api/register', '/exodus/api/testnet/register'].includes(url.pathname);
   if (!['GET', 'HEAD'].includes(request.method) && !write)
     return failure(request, 405, 'Method not allowed.');
   if (url.search.length > 4096) return failure(request, 400, 'Query is too long.');
