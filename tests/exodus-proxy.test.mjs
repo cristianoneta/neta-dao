@@ -153,3 +153,14 @@ test('testnet page and APIs retain exact routing and origin protection', async (
     assert.equal(result.status, origin === 'https://cosmoot.com' ? 200 : 403);
   }
 });
+
+test('only the snapshot download has the bounded eight MiB response allowance', async () => {
+  const result = await exodusProxy(request('/exodus/api/testnet/observations'), async () =>
+    response('x'.repeat(4 * 1024 * 1024 + 1))
+  );
+  assert.equal(result.status, 200);
+  const oversized = await exodusProxy(request('/exodus/api/testnet/observations'), async () =>
+    response('x'.repeat(8 * 1024 * 1024 + 1))
+  );
+  assert.equal(oversized.status, 503);
+});
