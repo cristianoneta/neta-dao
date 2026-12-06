@@ -15,7 +15,7 @@ const headers = {
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'"
 };
 const allowedPath =
-  /^\/exodus\/(?:|migration\/?|vision\/?|tokenomics\/?|roadmap\/?|faq\/?|robots\.txt|assets\/(?:home|migration|vision|tokenomics|roadmap|faq)\.webp|assets\/(?:neta-token\.png|site\.css|client\.js)|api\/(?:status|eligibility|registration|register))$/;
+  /^\/exodus\/(?:|migration\/?|vision\/?|tokenomics\/?|roadmap\/?|faq\/?|testnet\/?|robots\.txt|assets\/(?:home|migration|vision|tokenomics|roadmap|faq)\.webp|assets\/(?:neta-token\.png|site\.css|client\.js)|api\/(?:status|eligibility|registration|register|testnet\/(?:status|snapshot|observations|eligibility|registration|register)))$/;
 const failure = (request, status, message) =>
   new Response(request.method === 'HEAD' ? null : JSON.stringify({ error: message }), {
     status,
@@ -48,7 +48,7 @@ export async function exodusProxy(request, fetcher = fetch) {
   const url = new URL(request.url);
   if (url.pathname !== '/exodus' && !url.pathname.startsWith('/exodus/')) return null;
   if (url.origin !== publicOrigin) return failure(request, 404, 'Not found.');
-  const write = request.method === 'POST' && url.pathname === '/exodus/api/register';
+  const write = request.method === 'POST' && ['/exodus/api/register', '/exodus/api/testnet/register'].includes(url.pathname);
   if (!['GET', 'HEAD'].includes(request.method) && !write)
     return failure(request, 405, 'Method not allowed.');
   if (url.search.length > 4096) return failure(request, 400, 'Query is too long.');
