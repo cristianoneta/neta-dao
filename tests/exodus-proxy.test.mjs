@@ -128,3 +128,15 @@ test('canonical redirect and HEAD do not return a response body', async () => {
   assert.equal(head.status, 200);
   assert.equal(await head.text(), '');
 });
+
+test('testnet page and APIs retain exact routing and origin protection', async () => {
+  const fetcher = async () => response();
+  for (const path of ['testnet', 'testnet/', ...['status','snapshot','observations','eligibility','registration'].map(p=>'api/testnet/'+p)]) {
+    assert.equal((await exodusProxy(request('/exodus/'+path),fetcher)).status,200);
+  }
+  assert.equal((await exodusProxy(request('/exodus/api/testnet/unknown'),fetcher)).status,404);
+  for (const origin of ['https://cosmoot.com','https://foreign.invalid']) {
+    const result = await exodusProxy(request('/exodus/api/testnet/register',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'}),fetcher);
+    assert.equal(result.status, origin==='https://cosmoot.com'?200:403);
+  }
+});
