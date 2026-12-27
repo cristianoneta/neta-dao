@@ -149,3 +149,38 @@ References:
 - https://rustsec.org/advisories/RUSTSEC-2026-0620
 - https://github.com/advisories/GHSA-ghv9-86vm-4v8m
 - https://github.com/advisories/GHSA-37g9-w4hg-h9qr
+
+## 27 December 2026 — reviewed build inputs and immutable deployments
+
+The seven active lockfiles update serde_json 1.0.151 to 1.0.157 for
+[RUSTSEC-2026-0649](https://rustsec.org/advisories/RUSTSEC-2026-0649),
+[0650](https://rustsec.org/advisories/RUSTSEC-2026-0650) and
+[0659](https://rustsec.org/advisories/RUSTSEC-2026-0659). The three yanked
+Serde 1.0.229 packages move to 1.0.230. No other Cargo dependency changed.
+The non-blocking derivative maintenance warning remains. No advisory was added
+to the ignore list. ESLint 10.17.0 resolves the development minimatch findings.
+
+Reassessed the two expired scoped findings against the RustSec database at
+a2b2d223778c83426a56eee2f20ae3eb3127c50e. The CosmWasm 1.5.11 target guard
+and elliptic-curve 0.13.8 dependency on crypto-bigint 0.5 are unchanged.
+All seven locked WASM normal/build graphs exclude the guarded packages.
+All seven native Linux graphs use dalek 3.2.0 without nightly or simd_backend.
+Direct signing in the contracts remains confined to deterministic test fixtures.
+The native, host-only applicability findings therefore remain limited to the
+same paths through **26 January 2027 00:00 UTC**. The unchanged graph guards
+and the exact input digest
+`1ec89f2112c1d34110b8c00b2eec18426248eaa8bb9ed516694a1d85e705e8c3`
+are mandatory. There is no automatic renewal. The native dependencies remain
+unpatched and outside the deployed WASM path. No assessment of other hosts
+or third-party applications is implied.
+
+Changing serde_json alone changed all five compared WASM files. The original
+five builds matched the frozen files before the update. The new builds have a
+separate checksum list and CI artifact names. The isolated reproduction check
+takes the current contract sources and the corresponding lock from the pinned
+pre-update Git tree, compares the resulting bytes against the original asset,
+then discards the temporary build. Full Git history is required for reproduction.
+Historic builds retain the old dependencies. The active build audit cannot
+establish that historic contracts are patched. An explicit migration review
+is required before using any new binary. No released asset, contract version,
+authority or on-chain state changed.

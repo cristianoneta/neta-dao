@@ -17,7 +17,7 @@ from validator_active_set import active_set_history, archive_checkpoint
 
 ROOT = Path(__file__).resolve().parents[1]
 PROGRAMME = 'juno1nmezpepv3lx45mndyctz2lzqxa6d9xzd2xumkxf7a6r4nxt0y95qypm6c0'
-PROVIDERS = ('https://juno.api.m.stavr.tech', 'https://juno-api.polkachu.com', 'https://juno-rest.publicnode.com')
+PROVIDERS = ('https://juno-api.polkachu.com', 'https://juno-rest.publicnode.com', 'https://juno.api.m.stavr.tech')
 
 
 class Reader:

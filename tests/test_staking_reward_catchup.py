@@ -57,9 +57,17 @@ class HistoricalRewards(unittest.TestCase):
         response.__enter__.return_value = response
         with patch('staking_reward_rpc.urlopen', return_value=response) as opened:
             valid = {'result':{'response':{'code':0,'height':'42','value':base64.b64encode(b'valid').decode()}}}
+            response.geturl.side_effect = lambda: opened.call_args.args[0].full_url
             response.read.return_value = json.dumps(valid).encode()
             self.assertEqual(query('DelegationTotalRewards', ADDRESS, 42), b'valid')
-            self.assertIn('height=42', opened.call_args.args[0].full_url)
+            request = opened.call_args.args[0]
+            self.assertIn('height=42', request.full_url)
+            self.assertEqual(request.get_header('User-agent'), 'NETA-Community-Accounting/1')
+            response.geturl.side_effect = None
+            response.geturl.return_value = 'https://example.org/other'
+            with self.assertRaisesRegex(ValueError, 'destination changed'):
+                query('DelegationTotalRewards', ADDRESS, 42)
+            response.geturl.return_value = request.full_url
             self.assertEqual(opened.call_args.kwargs['timeout'], 12)
             for changes in [{'height':'43'}, {'height':42}, {'height':None}, {'code':38}, {'code':False}, {'value':'not base64'}]:
                 payload = copy.deepcopy(valid);payload['result']['response'].update(changes)
@@ -91,6 +99,15 @@ class Catchup(unittest.TestCase):
         self.samples=[reward_sample(300,120,'2026-10-06T23:59:59Z','2026-10-07T00:00:00Z'),
                       reward_sample(400,140,'2026-10-07T23:59:59Z','2026-10-08T00:00:00Z'),
                       reward_sample(500,170,'2026-10-08T23:59:59Z','2026-10-09T00:00:00Z')]
+
+    def test_changed_archive_must_confirm_retained_staking_anchor(self):
+        before = self.path.read_bytes()
+        with patch('staking_accrual.header', return_value={'height': 200, 'hash': 'wrong'}), \
+                patch('staking_reward_rpc.historical_rewards') as rewards:
+            with self.assertRaisesRegex(ValueError, 'anchor changed'):
+                collect(self.dao, self.snapshot, self.events, self.path)
+        rewards.assert_not_called()
+        self.assertEqual(self.path.read_bytes(), before)
 
     def test_bounded_catchup_resumes_on_same_day_and_keeps_original_interval(self):
         with patch('staking_accrual.closing_sample', side_effect=self.samples) as closing:

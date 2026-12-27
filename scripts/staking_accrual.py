@@ -109,6 +109,10 @@ def interval(opening, closing, claims):
 def closing_sample(dao, base, opening, target):
     from update_delegation_treasury import staking_positions
     from staking_reward_rpc import historical_rewards, RPC
+    if opening.get('source') != RPC:
+        retained = {field: opening[field] for field in ('height', 'timestamp', 'hash')}
+        if header(opening['height']) != retained:
+            raise ValueError('Stored staking block anchor changed')
     first = first_at(target, opening, header())
     anchor = header(first['height'] - 1)
     response = historical_rewards(dao['core'], anchor['height'])

@@ -13,7 +13,7 @@
     "verify": "node scripts/verify.mjs"
   },
   "devDependencies": {
-    "eslint": "10.13.0",
+    "eslint": "10.17.0",
     "globals": "17.14.0",
     "prettier": "3.6.2",
     "typescript": "7.0.2"

@@ -34,6 +34,24 @@ class CollectorOrchestration(unittest.TestCase):
                               cwd=self.root, env={**os.environ, **environment},
                               capture_output=True, text=True, timeout=10)
 
+    def test_serialized_collectors_wait_out_backfill_within_service_budget(self):
+        spec = importlib.util.spec_from_file_location('server_collector', ROOT / 'scripts/run-server-collector.py')
+        collector = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(collector)
+        for job, duration in [('main', 820), ('members', 570), ('treasury', 990)]:
+            self.assertLess(duration + collector.LOCK_WAIT[job], 1200)
+        for job in ('main', 'members'):
+            with patch.object(collector.fcntl, 'flock', side_effect=[BlockingIOError(), None]), \
+                    patch.object(collector.time, 'monotonic', side_effect=[0, 175]), \
+                    patch.object(collector.time, 'sleep'), patch.object(collector, 'record') as receipt:
+                collector.acquire(object(), job)
+                receipt.assert_not_called()
+        with patch.object(collector.fcntl, 'flock', side_effect=BlockingIOError()), \
+                patch.object(collector.time, 'monotonic', side_effect=[0, 550]), \
+                patch.object(collector, 'record') as receipt, self.assertRaises(SystemExit):
+            collector.acquire(object(), 'members')
+        receipt.assert_called_once_with(collector.STATE, 'members', 'busy')
+
     def main_fixture(self):
         children = {
             'balances': ('update_treasury.py', 'neta-main.json'),
