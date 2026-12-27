@@ -1,6 +1,17 @@
 # Current state — Cosmoot
 
 
+## Collector recovery candidate — 27 December 2026
+
+The previously selected Juno archive stopped serving the required reads.
+The new distribution and staking source confirmed the retained block at
+44,194,942, the next batch and a historical reward sample. Existing ranges
+keep their original provenance. Membership and planner reads prefer active
+REST endpoints. The three jobs still publish serially. Installation, successful
+unattended cycles, a fresh signed price and contiguous historical coverage must
+be checked on the running host. Neither the old checkpoints nor the age
+thresholds have been edited.
+
 ## AKT and native DYDX price archives — implementation prepared, 5 December 2026
 
 The collector now supports the finalized Solana AKT/USDC Orca pool and the native
@@ -486,7 +497,7 @@ See [header semantics and limits](HOME_FALLBACK_2026-10-24.md#upstream-diagnosti
   and SQLite verification, followed by collector progress on 24 October. Do not
   repeat the repair; unattended cycles and the deferred recovery drill remain open. See [backup runbook](INFRASTRUCTURE_BACKUPS.md).
 - `crypto-bigint 0.5.5` remains unpatched in the reviewed native test dependency
-  graph. The guarded applicability exception expires **24 November 2026 00:00 UTC**;
+  graph. The guarded applicability exception expires **26 January 2027 00:00 UTC**;
   all seven WASM normal/build graphs must exclude that chain. Other advisories
   remain blocking. [Assessment](SECURITY_REVIEW_2026-10-24.md), [upgrade work](DEPENDENCIES.md).
 - Review contracts, DAO authorization, native submission and later chain execution

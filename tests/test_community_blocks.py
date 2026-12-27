@@ -96,6 +96,8 @@ class Blocks(unittest.TestCase):
             with patch.object(statement,'OUT',path),patch.object(statement,'prices_for',return_value={}):
                 feed,accounting=statement.build({}, {'events':[],'warnings':['Funding RPC failed'],'status':'UNAVAILABLE'}, {'entries':[],'refresh_status':'unavailable'})
         self.assertEqual(feed['block_coverage']['status'],'STALE')
+        self.assertEqual(feed['block_coverage']['sources'], [block.RPC])
+        self.assertEqual(feed['block_coverage']['source'], block.RPC)
         self.assertIn('Funding RPC failed',feed['warnings'])
         self.assertEqual(accounting['refresh_status'],'unavailable')
         self.assertEqual(len(accounting['entries']),1)

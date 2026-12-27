@@ -11,7 +11,7 @@ import re
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-from community_block_ledger import RPC
+from community_block_ledger import RPC, RPC_AGENT
 
 MAX_BYTES = 512 * 1024
 
@@ -90,7 +90,10 @@ def query(method, address, height):
         'path': json.dumps('/cosmos.distribution.v1beta1.Query/' + method),
         'data': '0x' + data, 'height': str(height), 'prove': 'false',
     })
-    with urlopen(Request(url, headers={'Accept': 'application/json'}), timeout=12) as response:
+    headers = {'Accept': 'application/json', 'User-Agent': RPC_AGENT}
+    with urlopen(Request(url, headers=headers), timeout=12) as response:
+        if response.geturl() != url:
+            raise ValueError('Historical reward RPC destination changed')
         raw = response.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES:
         raise ValueError('Historical reward response too large')

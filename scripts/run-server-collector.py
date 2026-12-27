@@ -18,6 +18,24 @@ ROOT = Path(__file__).resolve().parents[1]
 STATE = Path("/var/lib/cosmoot-collect")
 
 
+# One exclusive writer through publication. Allow the shorter jobs to
+# queue behind Treasury within the existing 20-minute service deadline.
+LOCK_WAIT = {"treasury": 120, "main": 300, "members": 540}
+
+
+def acquire(lock, job):
+    deadline = time.monotonic() + LOCK_WAIT[job]
+    while True:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            break
+        except BlockingIOError:
+            if time.monotonic() >= deadline:
+                record(STATE, job, "busy")
+                raise SystemExit("Collector busy; retained prior snapshots, next timer retries.")
+            time.sleep(1)
+
+
 def run(command, seconds, env):
     process = subprocess.Popen(command, cwd=ROOT, env=env, start_new_session=True)
     try:
@@ -38,16 +56,7 @@ def main():
     env.pop("NNS_PRICE_SIGNING_KEY", None)
     env.pop("CREDENTIALS_DIRECTORY", None)
     with open("/var/lib/cosmoot-collect/collector.lock", "a") as lock:
-        deadline = time.monotonic() + 120
-        while True:
-            try:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                break
-            except BlockingIOError:
-                if time.monotonic() >= deadline:
-                    record(STATE, job, "busy")
-                    raise SystemExit("Collector busy; retained prior snapshots, next timer retries.")
-                time.sleep(1)
+        acquire(lock, job)
         jobs = {
             "treasury": [(["scripts/update_treasury.py"], 240),
                          (["scripts/community_block_ledger.py", "--seconds", "180"], 210),

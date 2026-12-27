@@ -95,7 +95,10 @@ def build(dao, feed, base):
     prices=prices_for(blocks['ranges'])
     block_events,entries=project(blocks,prices)
     through=blocks['ranges'][-1]['end']['timestamp'] if blocks['ranges'] else None
-    coverage={'source':'https://juno.rpc.m.stavr.tech','accounting_start':START,
+    # Keep the original provenance of every retained range across archive changes.
+    sources = list(dict.fromkeys(row['source'] for row in blocks['ranges']))
+    coverage={'source':blocks['ranges'][-1]['source'] if blocks['ranges'] else None,
+              'sources':sources, 'accounting_start':START,
               'from_height':blocks['ranges'][0]['start']['height'] if blocks['ranges'] else None,
               'through_height':blocks.get('last_scanned_height'),'through_time':through,
               'target_height':blocks.get('target_height'),'status':blocks.get('status'),

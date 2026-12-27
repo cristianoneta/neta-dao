@@ -22,7 +22,10 @@ import threading
 from urllib.parse import urlencode
 
 START = '2026-10-01T00:00:00Z'
-RPC = 'https://juno.rpc.m.stavr.tech'
+# Use one archive for headers, results, cache keys and historical state.
+# A new provider must reproduce the retained block anchor before any progress.
+RPC = 'https://juno-rpc.polkachu.com'
+RPC_AGENT = 'NETA-Community-Accounting/1'
 CHAIN = 'juno-1'
 DISTRIBUTION = 'juno1jv65s3grqf6v6jl3dp4t6c9t9rk99cd83d88wr'
 FEES = 'juno17xpfvakm2amg962yls6f84z3kell8c5lxtqmvp'
@@ -53,7 +56,7 @@ def network():
             threading.Thread(target=loop.run_forever, daemon=True).start()
             async def session():
                 return aiohttp.ClientSession(trust_env=True, connector=aiohttp.TCPConnector(limit=8),
-                    timeout=aiohttp.ClientTimeout(total=40), headers={'User-Agent':'NETA-Community-Accounting/1'})
+                    timeout=aiohttp.ClientTimeout(total=40), headers={'User-Agent': RPC_AGENT})
             client = asyncio.run_coroutine_threadsafe(session(), loop).result()
             _network = loop, client
     return _network
@@ -79,17 +82,28 @@ def read_ledger(path=OUT):
 
 
 def request(url, payload=None):
-    for attempt in range(3):
+    archive = url == RPC or url.startswith(RPC + '/')
+    attempts = 2 if archive else 3
+    for attempt in range(attempts):
         try:
             loop, client = network()
             async def fetch():
-                async with client.request('POST' if payload is not None else 'GET', url,
-                                          **({'json':payload} if payload is not None else {})) as r:
+                options = {'json': payload} if payload is not None else {}
+                if archive:
+                    options.update(timeout=12, allow_redirects=False)
+                async with client.request('POST' if payload is not None else 'GET', url, **options) as r:
                     r.raise_for_status()
+                    if archive and r.status != 200:
+                        raise ValueError('Unexpected archive response')
                     return await r.json(content_type=None)
-            return asyncio.run_coroutine_threadsafe(fetch(), loop).result(timeout=45)
+            future = asyncio.run_coroutine_threadsafe(fetch(), loop)
+            try:
+                return future.result(timeout=15 if archive else 45)
+            except TimeoutError:
+                future.cancel()
+                raise
         except Exception:
-            if attempt == 2: raise
+            if attempt + 1 == attempts: raise
             time.sleep(attempt + 1)
 
 

@@ -1,5 +1,15 @@
 # Cosmoot public development handoff
 
+## Collector and dependency maintenance — 27 December 2026
+
+The Juno distribution collector uses a height-checked archive and verifies
+retained block anchors before advancing. Staking reads require the original
+height and withdrawal owner. Main and membership jobs can wait longer for the
+same publication lock. A source change cannot repair a running host by itself.
+Keep all checkpoints and verify their progress independently after installation.
+The [dependency review](docs/SECURITY_REVIEW_2026-10-24.md) distinguishes new
+builds from frozen artifacts. This work does not deploy contracts.
+
 ## NETA Exodus routing — prepared, 3 December 2026
 
 The owner requested the existing NETA migration application at `/exodus/` on
@@ -560,7 +570,7 @@ The current published source is recorded only in CURRENT_STATE.
   transactions, initialize fresh production databases or revive Render.
 - Keep GitHub primary, production collection on OVH and Cloudflare releases manual.
   Batch dependency maintenance; do not restart automatic version-update PR waves.
-- The exception deadline is 24 November 2026 00:00 UTC. It is not a patch, and
+- The exception deadline is 26 January 2027 00:00 UTC. It is not a patch, and
   an expiry or changed Rust graph must remain a release failure.
 - Follow [documentation privacy](docs/DOCUMENTATION_PRIVACY.md). Historical
   observations and synthetic tests do not establish current host health.

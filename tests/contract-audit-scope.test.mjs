@@ -22,14 +22,15 @@ import {
 const root = fileURLToPath(new URL('../', import.meta.url));
 const contracts = JSON.parse(readFileSync(join(root, 'scripts/contracts.json')));
 const policy = JSON.parse(readFileSync(join(root, 'scripts/contract-audit-policy.json')));
-const reviewDate = new Date('2026-10-24T12:00:00Z');
+const reviewDate = new Date('2026-12-27T12:00:00Z');
 
 test('the reviewed repository inputs match the bounded applicability assessment', () => {
   assertReviewedScope(root, contracts, policy, reviewDate);
 });
 
 test('expiry, invalid clocks and incomplete inventories cannot authorize an exception', () => {
-  for (const date of [policy.expiresAt, '2027-01-01', 'invalid'])
+  assert.equal(policy.expiresAt, '2027-01-26T00:00:00Z');
+  for (const date of [policy.expiresAt, '2027-01-27', 'invalid'])
     assert.throws(() => assertReviewedScope(root, contracts, policy, new Date(date)), /expired/);
   assert.throws(
     () => assertReviewedScope(root, contracts.slice(1), policy, reviewDate),

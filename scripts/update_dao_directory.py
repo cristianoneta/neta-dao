@@ -7,7 +7,7 @@ getcontext().prec=80
 from datetime import datetime,timezone
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-PROVIDERS=('https://juno.api.m.stavr.tech','https://juno-api.polkachu.com','https://juno-rest.publicnode.com')
+PROVIDERS=('https://juno-api.polkachu.com','https://juno-rest.publicnode.com','https://juno.api.m.stavr.tech')
 def get(base,path,height=None):
     headers={'User-Agent':'NETA-DAO-Directory/1.0','Accept':'application/json'}
     if height:headers['x-cosmos-block-height']=str(height)

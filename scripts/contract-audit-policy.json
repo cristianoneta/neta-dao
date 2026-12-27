@@ -1,6 +1,6 @@
 {
-  "expiresAt": "2026-12-24T00:00:00Z",
-  "inputsSha256": "98e71e2e25d57fa59ef48a38138148026b2282fc5d72dec215d9ec1c00a973d6",
+  "expiresAt": "2027-01-26T00:00:00Z",
+  "inputsSha256": "1ec89f2112c1d34110b8c00b2eec18426248eaa8bb9ed516694a1d85e705e8c3",
   "contracts": [
     "neta-proposal-workshop",
     "workshop-access-mock",

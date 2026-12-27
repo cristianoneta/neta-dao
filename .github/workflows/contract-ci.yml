@@ -17,6 +17,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - name: Install pinned Rust toolchain
         run: rustup show
       - name: Cache Rust dependencies and build outputs
@@ -36,7 +39,7 @@ jobs:
       - name: Reproduce reviewed mainnet Names artifact
         run: |
           bash scripts/build-wasm.sh neta-names-v2
-          cmp contracts/neta-names-v2/target/wasm32-unknown-unknown/release/neta_names_v2.wasm assets/names-mainnet/neta_names_v2_v031.wasm
+          python3 scripts/reproduce-reviewed-wasm.py neta-names-v2
       - name: Cache pinned audit binary
         id: audit-cache
         uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
